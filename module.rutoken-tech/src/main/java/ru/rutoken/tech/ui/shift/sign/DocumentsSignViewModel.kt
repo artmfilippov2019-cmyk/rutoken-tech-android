@@ -132,22 +132,11 @@ class DocumentsSignViewModel(
             withContext(Dispatchers.IO) {
                 try {
                     val token = connectTokenDelegate.findFirstToken(tokenManager).token
-                    val tokenInfo = token.tokenInfo
                     var shouldClosePinBottomSheet = false
 
-                    withTokenSession(token, tokenInfo, tokenUserPin) { session ->
-                        val now = Date()
-                        val validContainers = session.findCertificateAndKeyContainers()
-                            .filter { it.certificate.isValidOn(now) }
-
-                        val firstContainer = if (tokenInfo.serialNumberTrimmed == shiftUserLoginSession.tokenSerial) {
-                            validContainers.firstOrNull {
-                                it.ckaId.contentEquals(shiftUserLoginSession.certificateCkaId) &&
-                                        it.certificate.encoded.contentEquals(shiftUserLoginSession.certificate)
-                            }
-                        } else {
-                            validContainers.firstOrNull()
-                        }
+                    withTokenSession(token, token.tokenInfo, tokenUserPin) { session ->
+                        val tokenContainers = session.findCertificateAndKeyContainers()
+                        val firstContainer = tokenContainers.firstOrNull { it.certificate.isValidOn(Date()) }
                         if (firstContainer != null) {
                             documentsToSign = session.signDocuments(
                                 documents = documentsToSign,
